@@ -1,3 +1,4 @@
+<p align="center"><img width="576" height="131" alt="Screenshot 2026-12-18 151705" src="https://github.com/user-attachments/assets/0f74e095-4175-424e-a17e-3d74d1187bfe" /></p>
 n8n workflow that deletes OpenWebUI chats older than 90 days, but only for chats with no folder assigned. It runs on a monthly schedule, fetches all chats from the OpenWebUI admin API, filters candidates in a Code node, and deletes each surviving chat via its own `DELETE` request. A hardcoded `DRY_RUN` constant gates the actual deletions.
 
 ## Key design points
