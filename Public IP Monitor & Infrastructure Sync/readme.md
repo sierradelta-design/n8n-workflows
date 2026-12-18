@@ -20,7 +20,7 @@ Workflow detects a change in this host's public IPv4 address and propagates the 
 
 | Component | Requirement |
 |---|---|
-| n8n | v1.x with Data Tables, Schedule Trigger, Code, IF, Merge, SSH, HTTP Request nodes |
+| n8n | Data Tables, Schedule Trigger, Code, IF, Merge, SSH, HTTP Request nodes |
 | Data table | `ip_monitor_state` — columns `key` (string), `value` (string) |
 | Remote host(s) | SSH key auth, passwordless for the commands below |
 | Notification | Home Assistant instance with a reachable `mobile_app_device` target |
