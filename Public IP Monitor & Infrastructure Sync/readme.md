@@ -1,3 +1,4 @@
+<p align="center"><img width="1209" height="420" alt="Screenshot 2026-12-18 104933" src="https://github.com/user-attachments/assets/3fdb6829-dc83-4b2a-820b-d257e16f2ff8" /></p>
 Workflow detects a change in this host's public IPv4 address and propagates the new value to every downstream IP allow-list (OCI security lists, Cloudflare WAF rules, external DDNS, and a self-hosted Homepage dashboard). State is persisted in an n8n data table and only committed once **all five** targets report success.
 
 ***
