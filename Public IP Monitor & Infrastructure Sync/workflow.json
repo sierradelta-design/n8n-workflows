@@ -1,0 +1,978 @@
+{
+  "name": "Public IP Monitor & Infrastructure Sync copy",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0,15,30,45 * * * *"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -528,
+        -256
+      ],
+      "id": "faf36c02-abbe-4037-8987-df82cd3ca84c",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://ipinfo.io/json",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer CHANGE_ME"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -112,
+        16
+      ],
+      "id": "d7824ab1-bd17-4c78-9525-732708e04613",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "FQJGgC2wuXzHxwH4",
+          "mode": "list",
+          "cachedResultName": "ip_monitor_state",
+          "cachedResultUrl": "/projects/flAVA4PG4WR0AthL/datatables/FQJGgC2wuXzHxwH4"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "key",
+              "keyValue": "last_successful_ip"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        48,
+        16
+      ],
+      "id": "b57f0901-e529-4af2-b7f6-ad5105197aad",
+      "name": "Get Stored IP",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst currentIp = $('HTTP Request').first().json.ip;\n\nconst storedRows = $('Get Stored IP').all();\nconst storedRow = storedRows.find(\n  item => item.json.key === 'last_successful_ip'\n);\n\nconst previousIp = storedRow?.json.value ?? null;\n\nlet status;\n\nif (!previousIp) {\n  status = 'initialise';\n} else if (currentIp !== previousIp) {\n  status = 'changed';\n} else {\n  status = 'unchanged';\n}\n\nreturn [\n  {\n    json: {\n      currentIp,\n      previousIp,\n      status,\n      detectedAt: new Date().toISOString()\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        16
+      ],
+      "id": "1f1ebc78-dc9e-4f93-9e54-4f39f4644beb",
+      "name": "Compare IP Addresses"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "40e27335-cf4f-42a1-9b3b-0e275502e1a1",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "=unchanged",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        352,
+        -64
+      ],
+      "id": "1169d84c-72e0-4c29-b92c-59c0d7a51e54",
+      "name": "IP Unchanged?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "2686328c-cd22-4ff5-be21-0e32bc73dca4",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "initialise",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        560,
+        -48
+      ],
+      "id": "fed35037-0e58-40c4-8487-3c039912a680",
+      "name": "First Run?"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "FQJGgC2wuXzHxwH4",
+          "mode": "list",
+          "cachedResultName": "ip_monitor_state",
+          "cachedResultUrl": "/projects/flAVA4PG4WR0AthL/datatables/FQJGgC2wuXzHxwH4"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "key": "last_successful_ip",
+            "value": "={{ $('Compare IP Addresses').first().json.currentIp }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "key",
+              "displayName": "key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "value",
+              "displayName": "value",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        560,
+        160
+      ],
+      "id": "40eb84cc-a241-4f80-b52b-eccf8fd01c23",
+      "name": "Save Initial IP"
+    },
+    {
+      "parameters": {
+        "authentication": "privateKey",
+        "command": "=\n{{\n`python3 - '${/^[0-9.]+$/.test($json.currentIp) ? $json.currentIp : 'INVALID'}' <<'PY'\nfrom pathlib import Path\nimport ipaddress\nimport sys\nimport shutil\n\nnew_ip = sys.argv[1]\n\ntry:\n    ipaddress.IPv4Address(new_ip)\nexcept ValueError:\n    raise SystemExit(\"ERROR: Invalid IPv4 address\")\n\npath = Path.home() / \"docker/homepage/config/services.yaml\"\n\nif not path.is_file():\n    raise SystemExit(f\"ERROR: File not found: {path}\")\n\nlines = path.read_text().splitlines(keepends=True)\n\nmatches = [\n    i for i, line in enumerate(lines)\n    if \"Saved IP Address:\" in line\n]\n\nif len(matches) != 1:\n    raise SystemExit(\n        f\"ERROR: Expected exactly one matching line; found {len(matches)}\"\n    )\n\ni = matches[0]\nline = lines[i]\n\nbefore, marker, after = line.partition(\"Saved IP Address:\")\n\nif not marker:\n    raise SystemExit(\"ERROR: Description marker not found\")\n\nending = \"\\\\r\\\\n\" if line.endswith(\"\\\\r\\\\n\") else \"\\\\n\" if line.endswith(\"\\\\n\") else \"\"\ncontent = after.rstrip(\"\\\\r\\\\n\").strip()\n\nif not content:\n    raise SystemExit(\"ERROR: Existing IP value is empty\")\n\nif content.endswith('\"'):\n    closing_quote = '\"'\nelif content.endswith(\"'\"):\n    closing_quote = \"'\"\nelse:\n    raise SystemExit(\"ERROR: Expected a quoted IP value\")\n\nbackup = path.with_suffix(path.suffix + \".n8n\")\nshutil.copy2(path, backup)\n\nlines[i] = before + marker + \" \" + new_ip + closing_quote + ending\n\npath.write_text(\"\".join(lines))\n\nprint(\"SUCCESS: Homepage IP updated to \" + new_ip)\nprint(\"Backup created: \" + str(backup))\nPY`\n}}\n"
+      },
+      "type": "n8n-nodes-base.ssh",
+      "typeVersion": 1,
+      "position": [
+        800,
+        -368
+      ],
+      "id": "d6d26dac-cec0-4dc2-9b93-35dcedde1b95",
+      "name": "Update Homepage IP",
+      "retryOnFail": false,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "sshPrivateKey": {
+          "id": "8yVvLOCQFCzRemH8",
+          "name": "CHANGE_ME"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "authentication": "privateKey",
+        "command": "~/bin/php -f noip.php",
+        "cwd": "/home/sierradelta.design/public_html/noip"
+      },
+      "type": "n8n-nodes-base.ssh",
+      "typeVersion": 1,
+      "position": [
+        800,
+        -192
+      ],
+      "id": "362d2585-bff4-47f6-910c-bbb0a5b66d1e",
+      "name": "Update External DDNS",
+      "retryOnFail": false,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "sshPrivateKey": {
+          "id": "8yVvLOCQFCzRemH8",
+          "name": "CHANGE_ME"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "authentication": "privateKey",
+        "command": "={{\n`sudo -n /opt/n8n-oci/update-home-ip.py '${/^(?:\\d{1,3}\\.){3}\\d{1,3}$/.test($json.currentIp) ? $json.currentIp : 'INVALID'}'`\n}}"
+      },
+      "type": "n8n-nodes-base.ssh",
+      "typeVersion": 1,
+      "position": [
+        800,
+        320
+      ],
+      "id": "c7ac774d-693a-4212-8ba3-3278c3913e73",
+      "name": "Update OCI Security Lists",
+      "retryOnFail": false,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "sshPrivateKey": {
+          "id": "8yVvLOCQFCzRemH8",
+          "name": "CHANGE_ME"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "numberInputs": 5
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1024,
+        -80
+      ],
+      "id": "59922de6-a0d6-4369-9bf9-55ce19262138",
+      "name": "Collect Update Results"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst results = $input.all().map(item => item.json);\n\nconst checks = [\n  {\n    name: 'Homepage',\n    ok: j =>\n      j?.code === 0 &&\n      typeof j.stdout === 'string' &&\n      j.stdout.startsWith('SUCCESS: Homepage IP updated to ') &&\n      j.stderr === ''\n  },\n  {\n    name: 'External DDNS',\n    ok: j =>\n      j?.code === 0 &&\n      j.stdout === 'IP status and .htaccess updated.' &&\n      j.stderr === ''\n  },\n  {\n    name: 'Cloudflare Domain 1',\n    ok: j =>\n      j?.success === true &&\n      Array.isArray(j.errors) &&\n      j.errors.length === 0\n  },\n  {\n    name: 'Cloudflare Domain 2',\n    ok: j =>\n      j?.success === true &&\n      Array.isArray(j.errors) &&\n      j.errors.length === 0\n  },\n{\n  name: 'OCI Security Lists',\n  ok: j => {\n    const ip = $('Compare IP Addresses').first().json.currentIp;\n    const cidr = `${ip}/32`;\n    const output = j?.stdout ?? '';\n\n    const list0840 =\n      output.includes(`0840: Already contains ${cidr}; no update needed.`) ||\n      output.includes(`0840: SUCCESS - verified ${cidr}`);\n\n    const list1857 =\n      output.includes(`1857: Already contains ${cidr}; no update needed.`) ||\n      output.includes(`1857: SUCCESS - verified ${cidr}`);\n\n    return (\n      j?.code === 0 &&\n      j?.stderr === '' &&\n      output.includes('LIVE MODE: OCI Security Lists will be updated.') &&\n      output.includes('All requested Security Lists processed successfully.') &&\n      list0840 &&\n      list1857\n    );\n  }\n}\n];\n\nconst failedUpdates = [];\n\nif (results.length !== checks.length) {\n  failedUpdates.push(\n    `Expected 5 results, received ${results.length}`\n  );\n}\n\nchecks.forEach((check, index) => {\n  if (!check.ok(results[index])) {\n    failedUpdates.push(check.name);\n  }\n});\n\nconst successfulUpdates = checks\n  .filter((check, index) => check.ok(results[index]))\n  .map(check => check.name);\n\nreturn [\n  {\n    json: {\n      allUpdatesSucceeded: failedUpdates.length === 0,\n      successfulUpdates,\n      failedUpdates,\n      checkedAt: new Date().toISOString()\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1184,
+        -32
+      ],
+      "id": "595ed5da-aa48-4b64-b688-1813f6e96192",
+      "name": "Check All Update Results"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "1421f800-da6f-4e63-82a8-2e4c1d44d2a3",
+              "leftValue": "={{ $json.allUpdatesSucceeded }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1376,
+        -32
+      ],
+      "id": "96727eba-8bb5-4bc5-8f05-83b9f8bdb848",
+      "name": "All Updates Succeeded?"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "FQJGgC2wuXzHxwH4",
+          "mode": "list",
+          "cachedResultName": "ip_monitor_state",
+          "cachedResultUrl": "/projects/flAVA4PG4WR0AthL/datatables/FQJGgC2wuXzHxwH4"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "key",
+              "keyValue": "last_successful_ip"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "value": "={{ $('Compare IP Addresses').first().json.currentIp }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "key",
+              "displayName": "key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "value",
+              "displayName": "value",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1568,
+        -96
+      ],
+      "id": "3f157a93-1779-49ae-8a89-32b2598caa84",
+      "name": "Update row(s)"
+    },
+    {
+      "parameters": {
+        "jsCode": "const result = $input.first().json;\n\nreturn [{\n  json: {\n    status: 'updates_failed',\n    failedUpdates: result.failedUpdates,\n    successfulUpdates: result.successfulUpdates,\n    attemptedIp: $('Compare IP Addresses').first().json.currentIp,\n    storedIpUnchanged: true,\n    checkedAt: result.checkedAt\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        32
+      ],
+      "id": "18384a8a-6c22-44ba-a6e3-cdfa5d538873",
+      "name": "Log Failed Updates"
+    },
+    {
+      "parameters": {
+        "resource": "service",
+        "operation": "call",
+        "service": "=mobile_app_CHANGE_ME",
+        "serviceAttributes": {
+          "attributes": [
+            {
+              "name": "=title",
+              "value": "=Public IP Address Updated"
+            },
+            {
+              "name": "message",
+              "value": "=Your public IP address has changed to {{ $('HTTP Request').item.json.ip }}\n\nRemember to update Cloudflare rules ASAP."
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.homeAssistant",
+      "typeVersion": 1,
+      "position": [
+        1712,
+        -96
+      ],
+      "id": "8fd07609-def7-4656-a8b2-f785fb5a85ca",
+      "name": "Call a service",
+      "credentials": {
+        "homeAssistantApi": {
+          "id": "WetK1X1HmVMbjbEb",
+          "name": "CHANGE_ME"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://api.ipify.org?format=json",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -112,
+        -144
+      ],
+      "id": "664530aa-19c1-4177-a100-8115dfc9101c",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "FQJGgC2wuXzHxwH4",
+          "mode": "list",
+          "cachedResultName": "ip_monitor_state",
+          "cachedResultUrl": "/projects/flAVA4PG4WR0AthL/datatables/FQJGgC2wuXzHxwH4"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "key",
+              "keyValue": "last_successful_ip"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        48,
+        -144
+      ],
+      "id": "5687c33f-78db-406d-8a87-1f24f0f010fb",
+      "name": "Get Stored IP1",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst currentIp = $('HTTP Request1').first().json.ip;\n\nconst storedRows = $('Get Stored IP1').all();\nconst storedRow = storedRows.find(\n  item => item.json.key === 'last_successful_ip'\n);\n\nconst previousIp = storedRow?.json.value ?? null;\n\nlet status;\n\nif (!previousIp) {\n  status = 'initialise';\n} else if (currentIp !== previousIp) {\n  status = 'changed';\n} else {\n  status = 'unchanged';\n}\n\nreturn [\n  {\n    json: {\n      currentIp,\n      previousIp,\n      status,\n      detectedAt: new Date().toISOString()\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        -144
+      ],
+      "id": "0fced10f-f885-4cd7-acb2-bc398bc51640",
+      "name": "Compare IP Addresses1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0bd658fa-d06f-4dda-be36-53e75e74feaf",
+              "name": "random_number",
+              "value": "={{ Math.floor(Math.random() * 2) }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -352,
+        -256
+      ],
+      "id": "e27046bb-687d-4eb4-b37a-d41459086199",
+      "name": "RNGesus"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "32f851c5-304b-4f99-89c8-7348d4b0d1b6",
+              "leftValue": "={{ $json.random_number }}",
+              "rightValue": 1,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -352,
+        -64
+      ],
+      "id": "844e6d15-4c13-40d9-8919-d2e99bab94dc",
+      "name": "Path Mapper"
+    },
+    {
+      "parameters": {
+        "resource": "service",
+        "operation": "call",
+        "service": "=mobile_app_CHANGE_ME",
+        "serviceAttributes": {
+          "attributes": [
+            {
+              "name": "=title",
+              "value": "=Public IP Address Update Failed"
+            },
+            {
+              "name": "message",
+              "value": "=Your public IP address update has failed: "
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.homeAssistant",
+      "typeVersion": 1,
+      "position": [
+        1712,
+        32
+      ],
+      "id": "5f37f65e-4c8a-4c59-9426-8a0853f6cb76",
+      "name": "Call a service1",
+      "credentials": {
+        "homeAssistantApi": {
+          "id": "WetK1X1HmVMbjbEb",
+          "name": "CHANGE_ME"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "https://api.cloudflare.com/client/v4/zones/CHANGE_ME/rulesets/CHANGE_ME/rules/CHANGE_ME",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "cloudflareApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\n{\n  action: \"skip\",\n  action_parameters: {\n    ruleset: \"current\"\n  },\n  description: \"whitelist home\",\n  enabled: true,\n  expression: `(ip.src eq ${$('Compare IP Addresses').first().json.currentIp})`,\n  logging: {\n    enabled: true\n  }\n}\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        800,
+        -32
+      ],
+      "id": "2edfb69b-bcde-4b1c-b37f-4a3ecbc34a1a",
+      "name": "Update Cloudflare Whitelist - domainone.tld",
+      "retryOnFail": false,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "cloudflareApi": {
+          "id": "kgDG2sBoHOT0EgxU",
+          "name": "Cloudflare API"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "https://api.cloudflare.com/client/v4/zones/CHANGE_ME/rulesets/CHANGE_ME/rules/CHANGE_ME",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "cloudflareApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "dry_run",
+              "value": "true"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\n{\n  action: \"skip\",\n  action_parameters: {\n    ruleset: \"current\"\n  },\n  description: \"whitelist home\",\n  enabled: true,\n  expression: `(ip.src eq ${$('Compare IP Addresses').first().json.currentIp}) or (ip.src eq 192.168.0.1) or (ip.src eq 192.168.0.2) or (ip.src eq 192.168.0.3)`,\n  logging: {\n    enabled: true\n  }\n}\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        800,
+        144
+      ],
+      "id": "b8ec5242-88db-4412-a9dc-b8be67dfed8c",
+      "name": "Update Cloudflare Whitelist - domaintwo.tld",
+      "retryOnFail": false,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "cloudflareApi": {
+          "id": "kgDG2sBoHOT0EgxU",
+          "name": "Cloudflare API"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "RNGesus",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Get Stored IP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Stored IP": {
+      "main": [
+        [
+          {
+            "node": "Compare IP Addresses",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare IP Addresses": {
+      "main": [
+        [
+          {
+            "node": "IP Unchanged?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IP Unchanged?": {
+      "main": [
+        [],
+        [
+          {
+            "node": "First Run?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "First Run?": {
+      "main": [
+        [
+          {
+            "node": "Save Initial IP",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update OCI Security Lists",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Update Cloudflare Whitelist - domaintwo.tld",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Update Cloudflare Whitelist - domainone.tld",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Update External DDNS",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Update Homepage IP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Homepage IP": {
+      "main": [
+        [
+          {
+            "node": "Collect Update Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update External DDNS": {
+      "main": [
+        [
+          {
+            "node": "Collect Update Results",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Update OCI Security Lists": {
+      "main": [
+        [
+          {
+            "node": "Collect Update Results",
+            "type": "main",
+            "index": 4
+          }
+        ]
+      ]
+    },
+    "Save Initial IP": {
+      "main": [
+        [
+          {
+            "node": "Path Mapper",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Update Results": {
+      "main": [
+        [
+          {
+            "node": "Check All Update Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check All Update Results": {
+      "main": [
+        [
+          {
+            "node": "All Updates Succeeded?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "All Updates Succeeded?": {
+      "main": [
+        [
+          {
+            "node": "Update row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Failed Updates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row(s)": {
+      "main": [
+        [
+          {
+            "node": "Call a service",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Get Stored IP1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Stored IP1": {
+      "main": [
+        [
+          {
+            "node": "Compare IP Addresses1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare IP Addresses1": {
+      "main": [
+        [
+          {
+            "node": "IP Unchanged?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RNGesus": {
+      "main": [
+        [
+          {
+            "node": "Path Mapper",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Path Mapper": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Failed Updates": {
+      "main": [
+        [
+          {
+            "node": "Call a service1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Cloudflare Whitelist - domainone.tld": {
+      "main": [
+        [
+          {
+            "node": "Collect Update Results",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Update Cloudflare Whitelist - domaintwo.tld": {
+      "main": [
+        [
+          {
+            "node": "Collect Update Results",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "saveExecutionProgress": false,
+    "saveManualExecutions": false,
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "f547e1d1-1b81-4547-be43-8a07cdffdf41",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "abc7c91c43a303601c99d16d33fcde9ec6572356df4aa2c920420d0e348a856d"
+  },
+  "nodeGroups": [],
+  "id": "V6UsWBxtOKkvDiBa",
+  "tags": []
+}
