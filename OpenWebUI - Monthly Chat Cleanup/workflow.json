@@ -1,0 +1,176 @@
+{
+  "name": "OpenWebUI - Monthly Chat Cleanup",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "months"
+            }
+          ]
+        }
+      },
+      "id": "a8de8bb7-890c-459e-87c6-49f806f17e09",
+      "name": "Monthly Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "url": "http://localhost:3000/api/v1/chats/all/db",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "id": "701c6e8c-c20d-496e-9718-2d194bc449ab",
+      "name": "Get All User Chats",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        224,
+        96
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Qb9p7aP8sk6TnQs6",
+          "name": "CHANGE_ME"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst RETENTION_DAYS = 90;\nconst DRY_RUN = true;\n\nconst cutoff = Math.floor(Date.now() / 1000)\n  - RETENTION_DAYS * 86400;\n\nconst chats = $input.all().flatMap(item => {\n  const j = item.json;\n\n  if (Array.isArray(j)) return j;\n  if (Array.isArray(j.body)) return j.body;\n  if (Array.isArray(j.data)) return j.data;\n\n  return [j];\n});\n\nconst candidates = chats.filter(chat => {\n  // Never delete if folder information is missing.\n  if (!Object.prototype.hasOwnProperty.call(chat, 'folder_id')) {\n    return false;\n  }\n\n  // Preserve all chats assigned to a folder.\n  if (chat.folder_id !== null && chat.folder_id !== '') {\n    return false;\n  }\n\n  const updated = Number(chat.updated_at);\n\n  if (!Number.isFinite(updated) || updated <= 0) {\n    return false;\n  }\n\n  return updated < cutoff && Boolean(chat.id);\n});\n\nreturn candidates.map(chat => ({\n  json: {\n    id: chat.id,\n    title: chat.title || 'Untitled',\n    user_id: chat.user_id,\n    updated_at: chat.updated_at,\n    updated_date: new Date(\n      Number(chat.updated_at) * 1000\n    ).toISOString(),\n    folder_id: chat.folder_id,\n    delete: !DRY_RUN\n  }\n}));\n"
+      },
+      "id": "eb7d0270-51cb-4fdc-b76f-d47cc8cc25ef",
+      "name": "Find Old Unfiled Chats",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "delete-condition",
+              "leftValue": "={{ $json.delete }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "00804505-eec9-4e2a-b40b-69e1a7e2c6f5",
+      "name": "Deletion Enabled?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        688,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "method": "DELETE",
+        "url": "=http://localhost:3000/api/v1/chats/{{ $json.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "id": "a35d973f-6d9b-46b6-a90c-ce3f54b423b7",
+      "name": "Delete Old Chat",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        928,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Qb9p7aP8sk6TnQs6",
+          "name": "CHANGE_ME"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Monthly Schedule": {
+      "main": [
+        [
+          {
+            "node": "Get All User Chats",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get All User Chats": {
+      "main": [
+        [
+          {
+            "node": "Find Old Unfiled Chats",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Old Unfiled Chats": {
+      "main": [
+        [
+          {
+            "node": "Deletion Enabled?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deletion Enabled?": {
+      "main": [
+        [
+          {
+            "node": "Delete Old Chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "2928a8ce-d6b5-4a44-9a66-5bf6ff1e209c",
+  "meta": {
+    "instanceId": "abc7c91c43a303601c99d16d33fcde9ec6572356df4aa2c920420d0e348a856d"
+  },
+  "nodeGroups": [],
+  "id": "l8CDE3iZdUI72alR",
+  "tags": []
+}
