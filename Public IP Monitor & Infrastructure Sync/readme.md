@@ -1,8 +1,6 @@
 <p align="center"><img width="1209" height="420" alt="Screenshot 2026-12-18 104933" src="https://github.com/user-attachments/assets/3fdb6829-dc83-4b2a-820b-d257e16f2ff8" /></p>
 Workflow detects a change in this host's public IPv4 address and propagates the new value to every downstream IP allow-list (OCI security lists, Cloudflare WAF rules, external DDNS, and a self-hosted Homepage dashboard). State is persisted in an n8n data table and only committed once **all five** targets report success.
 
-***
-
 ### Key design points
 
 - **Dual IP source.** `RNGesus` picks an IP echo service at random each run
@@ -18,8 +16,6 @@ Workflow detects a change in this host's public IPv4 address and propagates the 
 - **IPv4 only.** Validation is IPv4-only throughout (`ipaddress.IPv4Address`, dotted-quad
   regex). IPv6 is out of scope by design.
 
----
-
 ## Requirements
 
 | Component | Requirement |
@@ -29,8 +25,6 @@ Workflow detects a change in this host's public IPv4 address and propagates the 
 | Remote host(s) | SSH key auth, passwordless for the commands below |
 | Notification | Home Assistant instance with a reachable `mobile_app_device` target |
 | Cloudflare | API token with WAF / ruleset edit permission on the target zones |
-
----
 
 ## Setup
 
@@ -76,8 +70,6 @@ Values to change per environment:
 | Homepage file path | `~/docker/homepage/config/services.yaml` | must contain exactly one `Saved IP Address:` line, quoted value* |
 | HA notification target | `mobile_app_device` | change/update or replace/disable as desired |
 
----
-
 ## Failure handling
 
 - **All targets OK** -> `Update row(s)` advances `last_successful_ip`, then a Home
@@ -88,8 +80,6 @@ Values to change per environment:
 - **Missing results** -> the Code node guards against the Merge node returning fewer
   than 5 inputs (`Expected 5 results, received N`) and fails the run.
 
----
-
 ## Import & activation
 
 1. n8n -> **Workflows -> Import from file** -> select this JSON.
@@ -98,5 +88,3 @@ Values to change per environment:
 4. Create the `ip_monitor_state` data table and seed row.
 5. Run once manually and confirm the `initialise` branch fires and writes the row.
 6. Toggle the workflow **Active**.
-
----
