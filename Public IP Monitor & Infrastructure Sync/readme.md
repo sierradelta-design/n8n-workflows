@@ -46,7 +46,7 @@ Create a data table named `ip_monitor_state` with two string columns, `key` and
 | Home Assistant API | `homeAssistantApi` | both `Call a service` nodes |
 | ipinfo.io token | Bearer header | `HTTP Request` |
 
-### 3. Remote targets
+### 3. External targets
 
 | Target | Command | Expected success signal |
 |---|---|---|
