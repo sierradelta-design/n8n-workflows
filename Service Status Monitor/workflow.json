@@ -395,7 +395,7 @@
           "conditions": [
             {
               "id": "f2446996-5a6c-4b44-af57-9c1e3a6eea74",
-              "leftValue": "={{ $json.status }}",
+              "leftValue": "={{ $('Get row(s)').item.json.status }}",
               "rightValue": "RESTORED",
               "operator": {
                 "type": "string",
@@ -470,7 +470,7 @@
           "value": "CHANGE_ME",
           "mode": "id"
         },
-        "content": "=Status: \nLast Checked: <t:{{ Math.floor(Date.now() / 1000) }}:F>\n{{ $json.monitor_id }} Update: \n\nSummary: ",
+        "content": "=Status: {{ $('Get row(s)').item.json.status }}\nLast Checked: <t:{{ Math.floor(Date.now() / 1000) }}:F>\n{{ $('Get row(s)').item.json.monitor_id }} Update: \n\nSummary: ",
         "options": {},
         "embeds": {
           "values": []
@@ -491,117 +491,6 @@
           "name": "CHANGE_ME"
         }
       }
-    },
-    {
-      "parameters": {
-        "operation": "upsert",
-        "dataTableId": {
-          "__rl": true,
-          "value": "tRlmdNcTrL1ZZDsb",
-          "mode": "list",
-          "cachedResultName": "service_state",
-          "cachedResultUrl": "/projects/flAVA4PG4WR0AthL/datatables/tRlmdNcTrL1ZZDsb"
-        },
-        "matchType": "allConditions",
-        "filters": {
-          "conditions": [
-            {
-              "condition": "isNotEmpty"
-            }
-          ]
-        },
-        "columns": {
-          "mappingMode": "defineBelow",
-          "value": {
-            "monitor_id": "CHANGE_ME",
-            "status": "null"
-          },
-          "matchingColumns": [],
-          "schema": [
-            {
-              "id": "monitor_id",
-              "displayName": "monitor_id",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "readOnly": false,
-              "removed": false
-            },
-            {
-              "id": "status",
-              "displayName": "status",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "readOnly": false,
-              "removed": false
-            },
-            {
-              "id": "public_login",
-              "displayName": "public_login",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "readOnly": false,
-              "removed": true
-            },
-            {
-              "id": "account_management",
-              "displayName": "account_management",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "readOnly": false,
-              "removed": true
-            },
-            {
-              "id": "summary",
-              "displayName": "summary",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "readOnly": false,
-              "removed": true
-            },
-            {
-              "id": "principal_page_updated",
-              "displayName": "principal_page_updated",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "readOnly": false,
-              "removed": true
-            },
-            {
-              "id": "last_checked",
-              "displayName": "last_checked",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "readOnly": false,
-              "removed": true
-            }
-          ],
-          "attemptToConvertTypes": false,
-          "convertFieldsToString": false
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.dataTable",
-      "typeVersion": 1.1,
-      "position": [
-        256,
-        -192
-      ],
-      "id": "9c95203e-451e-480c-9dae-2c94af7130a4",
-      "name": "Define Monitor ID"
     },
     {
       "parameters": {
@@ -701,6 +590,119 @@
       "typeVersion": 1,
       "id": "357bd7c5-cc30-4ee6-abe4-0d18e7c9d4b6",
       "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "tRlmdNcTrL1ZZDsb",
+          "mode": "list",
+          "cachedResultName": "service_state",
+          "cachedResultUrl": "/projects/flAVA4PG4WR0AthL/datatables/tRlmdNcTrL1ZZDsb"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "1"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "monitor_id": "CHANGE_ME",
+            "status": "null",
+            "summary": "null",
+            "page_updated": "null"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "monitor_id",
+              "displayName": "monitor_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "public_login",
+              "displayName": "public_login",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "account_management",
+              "displayName": "account_management",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "summary",
+              "displayName": "summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "page_updated",
+              "displayName": "page_updated",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "last_checked",
+              "displayName": "last_checked",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        256,
+        -192
+      ],
+      "id": "3bc5b65e-6571-4490-a064-4dffad5f8f4e",
+      "name": "Define Monitor ID"
     }
   ],
   "pinData": {},
@@ -827,17 +829,6 @@
         ]
       ]
     },
-    "Define Monitor ID": {
-      "main": [
-        [
-          {
-            "node": "Send Initial Message",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Get row(s)": {
       "main": [
         [
@@ -866,6 +857,17 @@
           }
         ]
       ]
+    },
+    "Define Monitor ID": {
+      "main": [
+        [
+          {
+            "node": "Send Initial Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,
@@ -873,7 +875,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "dae8eb0a-6b28-4bd5-9d40-dfc774cfb55d",
+  "versionId": "9bc96868-bca8-4dbf-8a97-f5a8b4e175ae",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "abc7c91c43a303601c99d16d33fcde9ec6572356df4aa2c920420d0e348a856d"
