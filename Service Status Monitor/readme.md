@@ -1,5 +1,7 @@
-<p align=center><img width="918" height="196" alt="Screenshot_19-12-2026_153529_n8n daguanno com" src="https://github.com/user-attachments/assets/3540eeea-8eae-4cf9-a814-9e4462e12e39" /></p>
-This workflow was created to monitor Principal during its recent outage from 03 Dec 2026 to services restored as of 16 Dec 2026 (https://www.newsweek.com/principal-401k-outage-11-days-retirement-savings-12820579) During this time, account management was inaccessible. Due to Principal lacking a status page, API endpoint, or RSS feed, I used a self-hosted AI stack to detect service restoration criteria through LLM interpretation of human-readable banners. This provides a reusable framework for monitoring website updates with configurable notification triggers.  
+<p align=center><img width="988" height="275" alt="Screenshot 2026-12-23 061832" src="https://github.com/user-attachments/assets/e5fb4b55-3cd1-4f94-a1fb-bcb30fa3b12f" /></p>
+This workflow was originally created to monitor Principal during its recent outage from 03 Dec 2026 to services restored as of 16 Dec 2026 (https://www.newsweek.com/principal-401k-outage-11-days-retirement-savings-12820579) During this time, account management was inaccessible. Due to Principal lacking a status page, API endpoint, or RSS feed, I used a self-hosted AI stack to detect service restoration criteria through LLM interpretation of human-readable banners. This provides a reusable framework for monitoring website updates with configurable notification triggers.  
+
+Update 22 Dec 2026 : Retooled to monitor Microsoft Xbox service outage. Numerous changes to workflow implemented to further simplify retooling, maintain continuity, minimize number of manual/deliberate changes necessary. 
 
 <p align=center><table border="0"><tbody>
   <tr>
