@@ -1,0 +1,884 @@
+{
+  "name": "Service Status Monitor",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 0,3,6,9,12,15,18,21 * * *"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -96,
+        -16
+      ],
+      "id": "fd66109a-98da-4545-8ac8-5b735dc57719",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "CHANGE_ME",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        256,
+        -16
+      ],
+      "id": "126156d6-d9ca-40a8-8839-5115220ed2f0",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are monitoring the official {{ $('Get row(s)').item.json.monitor_id }} service update page.\n\nYour job is to determine the availability of:\n1. Public-facing customer login.\n2. Customer account access and account management.\n\nUse only the official page content supplied below.\nDo not infer that a service has been restored simply because the\nmain website is accessible or because an outage notice disappears.\n\nCURRENT PAGE CONTENT:\n{{ $('Extract HTML Content').first().json.page_text }}\n\nPREVIOUS SAVED STATE:\nStatus: {{ $json.status }}\nPublic login: {{ $json.public_login }}\nAccount management: {{ $json.account_management }}\nPrevious summary: {{ $json.summary }}\nPrevious page update date: {{ $json.page_updated }}\n\nClassify the current situation.\n\nAllowed overall statuses:\nDISRUPTED\nPARTIAL_RECOVERY\nRESTORED\nUNCLEAR\n\nAllowed values for public_login and account_management:\nUNAVAILABLE\nLIMITED\nAVAILABLE\nNOT_STATED\n\nSet recovery_confirmed to true ONLY when the official page explicitly\nconfirms BOTH public-facing customer login AND account management\nare available to customers.\n\nSet changed to false on the initial BASELINE_PENDING observation.\nFor subsequent observations, set changed to true if the overall status,\npublic_login, account_management, or confirmed restoration information\nhas materially changed from the saved state.\n\nExtract the page's stated update date where available.\nProvide a short summary and a brief exact quotation as evidence.\nDo not invent facts, dates, or service availability.\n\nReturn the required structured output.",
+        "hasOutputParser": true,
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        896,
+        0
+      ],
+      "id": "f3279521-e0fa-48f7-8d11-e8b5aab3c2cf",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "options": {
+          "temperature": 0.1,
+          "topK": 40,
+          "topP": 0.9
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        896,
+        208
+      ],
+      "id": "e32d9dd1-3e7f-47ef-8fd2-9e2b567e8858",
+      "name": "Ollama Chat Model",
+      "credentials": {
+        "ollamaApi": {
+          "id": "7NJQ803kv2G45a5V",
+          "name": "CHANGE_ME"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "extractHtmlContent",
+        "extractionValues": {
+          "values": [
+            {
+              "key": "page_text",
+              "cssSelector": "body"
+            }
+          ]
+        },
+        "options": {
+          "trimValues": true,
+          "cleanUpText": true
+        }
+      },
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "position": [
+        480,
+        -16
+      ],
+      "id": "a8adac12-0290-4e93-b880-d9242a337a70",
+      "name": "Extract HTML Content"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"status\": {\n      \"type\": \"string\",\n      \"enum\": [\"DISRUPTED\", \"PARTIAL_RECOVERY\", \"RESTORED\", \"UNCLEAR\"]\n    },\n    \"public_login\": {\n      \"type\": \"string\",\n      \"enum\": [\"UNAVAILABLE\", \"LIMITED\", \"AVAILABLE\", \"NOT_STATED\"]\n    },\n    \"account_management\": {\n      \"type\": \"string\",\n      \"enum\": [\"UNAVAILABLE\", \"LIMITED\", \"AVAILABLE\", \"NOT_STATED\"]\n    },\n    \"recovery_confirmed\": {\n      \"type\": \"boolean\"\n    },\n    \"changed\": {\n      \"type\": \"boolean\"\n    },\n    \"principal_page_updated\": {\n      \"type\": \"string\"\n    },\n    \"summary\": {\n      \"type\": \"string\"\n    },\n    \"evidence\": {\n      \"type\": \"string\"\n    }\n  },\n  \"required\": [\n    \"status\",\n    \"public_login\",\n    \"account_management\",\n    \"recovery_confirmed\",\n    \"changed\",\n    \"page_updated\",\n    \"summary\",\n    \"evidence\"\n  ],\n  \"additionalProperties\": false\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1040,
+        208
+      ],
+      "id": "82ae0a13-6a52-4a7a-8b84-9e438d5800e0",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "tRlmdNcTrL1ZZDsb",
+          "mode": "list",
+          "cachedResultName": "service_state",
+          "cachedResultUrl": "/projects/flAVA4PG4WR0AthL/datatables/tRlmdNcTrL1ZZDsb"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "1"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "={{ $('Basic LLM Chain').item.json.output.status }}",
+            "public_login": "={{ $('Basic LLM Chain').item.json.output.public_login }}",
+            "account_management": "={{ $('Basic LLM Chain').item.json.output.account_management }}",
+            "summary": "={{ $('Basic LLM Chain').item.json.output.summary }}",
+            "principal_page_updated": "={{ $('Basic LLM Chain').item.json.output.page_updated }}",
+            "last_checked": "={{$now.toISO()}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "monitor_id",
+              "displayName": "monitor_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "public_login",
+              "displayName": "public_login",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "account_management",
+              "displayName": "account_management",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "summary",
+              "displayName": "summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "principal_page_updated",
+              "displayName": "principal_page_updated",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "last_checked",
+              "displayName": "last_checked",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1360,
+        -64
+      ],
+      "id": "11e380b6-a85a-4ca8-9947-1601b41dc1b3",
+      "name": "Upsert row(s)"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "tRlmdNcTrL1ZZDsb",
+          "mode": "list",
+          "cachedResultName": "service_state",
+          "cachedResultUrl": "/projects/flAVA4PG4WR0AthL/datatables/tRlmdNcTrL1ZZDsb"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "1"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "={{ $('Basic LLM Chain').item.json.output.status }}",
+            "public_login": "={{ $('Basic LLM Chain').item.json.output.public_login }}",
+            "account_management": "={{ $('Basic LLM Chain').item.json.output.account_management }}",
+            "summary": "={{ $('Basic LLM Chain').item.json.output.summary }}",
+            "principal_page_updated": "={{ $('Basic LLM Chain').item.json.output.page_updated }}",
+            "last_checked": "={{$now.toISO()}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "monitor_id",
+              "displayName": "monitor_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "public_login",
+              "displayName": "public_login",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "account_management",
+              "displayName": "account_management",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "summary",
+              "displayName": "summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "principal_page_updated",
+              "displayName": "principal_page_updated",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "last_checked",
+              "displayName": "last_checked",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1360,
+        80
+      ],
+      "id": "72371984-d233-4ffb-bd76-de0ac92572ab",
+      "name": "Upsert row(s)1"
+    },
+    {
+      "parameters": {
+        "resource": "service",
+        "operation": "call",
+        "service": "=mobile_app_DEVICE",
+        "serviceAttributes": {
+          "attributes": [
+            {
+              "name": "=title",
+              "value": "={{ $('Get row(s)').item.json.monitor_id }} Status Update"
+            },
+            {
+              "name": "message",
+              "value": "={{ $('Basic LLM Chain').item.json.output.summary }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.homeAssistant",
+      "typeVersion": 1,
+      "position": [
+        1552,
+        -64
+      ],
+      "id": "d5e6b9fd-8db4-4561-9672-48a8717f21e9",
+      "name": "Call a service",
+      "credentials": {
+        "homeAssistantApi": {
+          "id": "WetK1X1HmVMbjbEb",
+          "name": "CHANGE_ME"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "f2446996-5a6c-4b44-af57-9c1e3a6eea74",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "RESTORED",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        672,
+        -16
+      ],
+      "id": "e4735a64-50a7-49bf-b2b2-c15fd79f0f11",
+      "name": "Status Check"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "guildId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "",
+          "cachedResultUrl": ""
+        },
+        "channelId": {
+          "__rl": true,
+          "value": "CHANGE_ME",
+          "mode": "id"
+        },
+        "content": "=<@USERID_TO_PING>\nStatus: {{ $('Services Restored?').item.json.output.status }}\nLast Checked: <t:{{ Math.floor(Date.now() / 1000) }}:F>\nPrincipal Update: {{ $('Services Restored?').item.json.output.page_updated }}\n\nSummary: {{ $('Services Restored?').item.json.output.summary }}",
+        "options": {},
+        "embeds": {
+          "values": [
+            {}
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        1712,
+        -64
+      ],
+      "id": "ce78caf8-c2b7-4e52-96d9-df7bd7d2d2dc",
+      "name": "Ping Concerned User",
+      "webhookId": "4ad007a1-80fc-4d0f-b8ba-a542ebb7fe71",
+      "credentials": {
+        "discordBotApi": {
+          "id": "4NB07mv2c3avpgJZ",
+          "name": "CHANGE_ME"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "guildId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "",
+          "cachedResultUrl": ""
+        },
+        "channelId": {
+          "__rl": true,
+          "value": "CHANGE_ME",
+          "mode": "id"
+        },
+        "content": "=Status: \nLast Checked: <t:{{ Math.floor(Date.now() / 1000) }}:F>\n{{ $json.monitor_id }} Update: \n\nSummary: ",
+        "options": {},
+        "embeds": {
+          "values": []
+        }
+      },
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        480,
+        -192
+      ],
+      "id": "ed99e9e7-38f8-4887-93f9-9f87dc7d21e6",
+      "name": "Send Initial Message",
+      "webhookId": "a8563451-8a2c-4d97-9aa2-a07a28cc7768",
+      "credentials": {
+        "discordBotApi": {
+          "id": "4NB07mv2c3avpgJZ",
+          "name": "CHANGE_ME"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "tRlmdNcTrL1ZZDsb",
+          "mode": "list",
+          "cachedResultName": "service_state",
+          "cachedResultUrl": "/projects/flAVA4PG4WR0AthL/datatables/tRlmdNcTrL1ZZDsb"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "condition": "isNotEmpty"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "monitor_id": "CHANGE_ME",
+            "status": "null"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "monitor_id",
+              "displayName": "monitor_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "public_login",
+              "displayName": "public_login",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "account_management",
+              "displayName": "account_management",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "summary",
+              "displayName": "summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "principal_page_updated",
+              "displayName": "principal_page_updated",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "last_checked",
+              "displayName": "last_checked",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        256,
+        -192
+      ],
+      "id": "9c95203e-451e-480c-9dae-2c94af7130a4",
+      "name": "Define Monitor ID"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "tRlmdNcTrL1ZZDsb",
+          "mode": "list",
+          "cachedResultName": "service_state",
+          "cachedResultUrl": "/projects/flAVA4PG4WR0AthL/datatables/tRlmdNcTrL1ZZDsb"
+        },
+        "filters": {
+          "conditions": []
+        },
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        64,
+        -16
+      ],
+      "id": "bcb0b4be-5dd2-4afe-8498-43e9b29c0a16",
+      "name": "Get row(s)"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "https://discord.com/api/v10/channels/CHANGE_ME/messages/CHANGE_ME",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "discordBotApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"content\": \"**Status:** {{ $('Services Restored?').item.json.output.status }} as of <t:{{ Math.floor(Date.now() / 1000) }}:F>\\n\\n**Last {{ $('Get row(s)').item.json.monitor_id }} Update:** {{ $('Services Restored?').item.json.output.page_updated }}\\n> {{ $('Services Restored?').item.json.output.summary }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1552,
+        80
+      ],
+      "id": "dd19067c-3668-476d-b8e0-46c6a35e189e",
+      "name": "Update Initial Message",
+      "credentials": {
+        "discordBotApi": {
+          "id": "4NB07mv2c3avpgJZ",
+          "name": "CHANGE_ME"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "32b09ac4-23d0-4118-a833-31b53d72ba6d",
+              "leftValue": "={{ $json.output.recovery_confirmed }}",
+              "rightValue": "RESTORED",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1184,
+        0
+      ],
+      "id": "3dec9a47-b48e-486d-a264-203855bcafbe",
+      "name": "Services Restored?"
+    },
+    {
+      "parameters": {
+        "content": "## First‑run / Re‑tooling checklist\n\n1. **HTTP Request node is disabled**  \n   Upon import the initial `HTTP Request` node is deactivated. It must be enabled once the principal‑page URL is set.\n\n2. **Discord initial‑message credentials**  \n   - The `Discord - Send Initial Message` node’s **server channel ID** and optional **initial message text** need to be filled in.  \n   - Update the `discordBotApi` credential with a valid bot token and invite the bot to the target channel (if not done already)\n\n3. **Post‑first‑run node swap**  \n   - After the workflow runs once, **DISCONNECT** the `Discord - Send Initial Message` node,  and **CONNECT** the first `HTTP Request` node\n\n4. **Message ID propagation**  \n   - Take the **message ID** returned by the initial Discord post.  \n   - Add that ID to the following nodes:  \n     - `Discord - Send Initial Message` (so it can update the same message on later runs)  \n     - `HTTP Request - Update Initial Message` (to edit the original message)  \n     - `Discord - Ping Concerned User` (to ensure the ping references the correct message thread)  \n\nAfter completing these steps, the workflow will poll the target page, update the data store, and post/notify on status changes as designed.",
+        "height": 432,
+        "width": 928
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -96,
+        144
+      ],
+      "typeVersion": 1,
+      "id": "357bd7c5-cc30-4ee6-abe4-0d18e7c9d4b6",
+      "name": "Sticky Note1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Extract HTML Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract HTML Content": {
+      "main": [
+        [
+          {
+            "node": "Status Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Services Restored?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert row(s)": {
+      "main": [
+        [
+          {
+            "node": "Call a service",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert row(s)1": {
+      "main": [
+        [
+          {
+            "node": "Update Initial Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call a service": {
+      "main": [
+        [
+          {
+            "node": "Ping Concerned User",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status Check": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ping Concerned User": {
+      "main": [
+        [
+          {
+            "node": "Update Initial Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Define Monitor ID": {
+      "main": [
+        [
+          {
+            "node": "Send Initial Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s)": {
+      "main": [
+        [
+          {
+            "node": "Define Monitor ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Services Restored?": {
+      "main": [
+        [
+          {
+            "node": "Upsert row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Upsert row(s)1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "dae8eb0a-6b28-4bd5-9d40-dfc774cfb55d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "abc7c91c43a303601c99d16d33fcde9ec6572356df4aa2c920420d0e348a856d"
+  },
+  "nodeGroups": [],
+  "id": "uY8FPV4IuWFbRQwB",
+  "tags": []
+}
