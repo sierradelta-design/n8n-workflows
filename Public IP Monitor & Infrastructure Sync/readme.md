@@ -86,5 +86,6 @@ Values to change per environment:
 2. Re-map all credentials (imports arrive unassigned / named `CHANGE_ME`).
 3. Re-enter the redacted Cloudflare zone, ruleset and rule IDs.
 4. Create the `ip_monitor_state` data table and seed row.
-5. Run once manually and confirm the `initialise` branch fires and writes the row.
-6. Toggle the workflow **Active**.
+5. Script deployment: Place `update-home-ip.py` on the host where n8n runs and make it executable ( chmod +x /path/to/update-home-ip.py). If the script isn’t needed, disable or remove the SSH node from the workflow.
+6. Run once manually and confirm the `initialise` branch fires and writes the row.
+7. Toggle the workflow **Active**.
